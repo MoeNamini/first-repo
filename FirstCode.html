@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple To-Do App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f4f8;
+            transition: background 0.3s ease;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Container -->
+    <div class="bg-white p-6 md:p-8 rounded-xl shadow-xl w-full max-w-md">
+        <h1 class="text-3xl md:text-4xl font-bold text-center text-gray-800 mb-6">To-Do List</h1>
+
+        <!-- Input Section -->
+        <div class="flex flex-col sm:flex-row gap-4 mb-6">
+            <input id="taskInput" type="text" placeholder="Add a new task..."
+                   class="flex-1 px-4 py-2.5 text-gray-700 bg-gray-100 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-200">
+            <button id="addTaskBtn"
+                    class="bg-blue-600 text-white font-medium py-2.5 px-6 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors duration-200">
+                Add Task
+            </button>
+        </div>
+
+        <!-- Task List Container -->
+        <div id="taskList" class="space-y-3">
+            <!-- Tasks will be injected here by JavaScript -->
+        </div>
+
+        <!-- Empty State Message -->
+        <div id="emptyListMessage" class="text-center text-gray-500 mt-8 hidden">
+            <p>Your to-do list is empty. Add a task above!</p>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const taskInput = document.getElementById('taskInput');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const taskList = document.getElementById('taskList');
+        const emptyListMessage = document.getElementById('emptyListMessage');
+
+        // Initial array for tasks
+        let tasks = [];
+
+        // Function to save tasks to local storage
+        const saveTasks = () => {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        };
+
+        // Function to load tasks from local storage
+        const loadTasks = () => {
+            const savedTasks = localStorage.getItem('tasks');
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+            }
+            renderTasks();
+        };
+
+        // Function to render tasks to the DOM
+        const renderTasks = () => {
+            taskList.innerHTML = ''; // Clear the current list
+            if (tasks.length === 0) {
+                emptyListMessage.classList.remove('hidden');
+            } else {
+                emptyListMessage.classList.add('hidden');
+                tasks.forEach((task, index) => {
+                    const taskItem = document.createElement('div');
+                    taskItem.className = `flex items-center justify-between p-4 rounded-lg transition-all duration-300 transform ${task.completed ? 'bg-green-100 text-gray-500 line-through' : 'bg-gray-50 hover:bg-gray-100'}`;
+
+                    taskItem.innerHTML = `
+                        <span class="flex-1 text-base md:text-lg">${task.text}</span>
+                        <div class="flex items-center gap-2">
+                            <button class="toggle-task p-2 rounded-full hover:bg-gray-200 focus:outline-none transition-colors" data-index="${index}" aria-label="Mark as complete">
+                                <svg class="w-5 h-5 ${task.completed ? 'text-green-500' : 'text-gray-400'}" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                            <button class="delete-task p-2 rounded-full hover:bg-gray-200 focus:outline-none transition-colors" data-index="${index}" aria-label="Delete task">
+                                <svg class="w-5 h-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                    taskList.appendChild(taskItem);
+                });
+            }
+        };
+
+        // Function to handle adding a new task
+        const handleAddTask = () => {
+            const taskText = taskInput.value.trim();
+            if (taskText !== '') {
+                tasks.push({ text: taskText, completed: false });
+                taskInput.value = '';
+                saveTasks();
+                renderTasks();
+            }
+        };
+
+        // Event listeners
+        addTaskBtn.addEventListener('click', handleAddTask);
+        taskInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleAddTask();
+            }
+        });
+
+        taskList.addEventListener('click', (e) => {
+            const toggleButton = e.target.closest('.toggle-task');
+            const deleteButton = e.target.closest('.delete-task');
+
+            if (toggleButton) {
+                const index = toggleButton.dataset.index;
+                tasks[index].completed = !tasks[index].completed;
+                saveTasks();
+                renderTasks();
+            } else if (deleteButton) {
+                const index = deleteButton.dataset.index;
+                tasks.splice(index, 1);
+                saveTasks();
+                renderTasks();
+            }
+        });
+
+        // Load tasks when the page loads
+        loadTasks();
+    </script>
+</body>
+</html>
